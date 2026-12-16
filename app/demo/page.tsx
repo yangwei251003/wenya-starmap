@@ -1,21 +1,24 @@
 'use client'
 
 import { useRouter } from 'next/navigation'
-import { useEffect, useState } from 'react'
+import { useEffect, useState, useRef } from 'react'
 import { Button } from '@/components/ui/Button'
 import { Card } from '@/components/ui/Card'
 import { Sprout, Star, Zap, User, BookOpen, Target, Rocket, Sparkles, ArrowRight } from 'lucide-react'
 
 export default function DemoPage() {
   const router = useRouter()
+  const pending = useRef<number | null>(null)
   const [mounted, setMounted] = useState(false)
   const [selectedRole, setSelectedRole] = useState<string | null>(null)
 
   useEffect(() => {
     setMounted(true)
+    return () => { if (pending.current !== null) window.clearTimeout(pending.current) }
   }, [])
 
   const quickLogin = (level: string, name: string) => {
+    if (pending.current !== null) return
     setSelectedRole(level)
     
     const userData = {
@@ -27,7 +30,7 @@ export default function DemoPage() {
     }
     
     // 添加延迟效果
-    setTimeout(() => {
+    pending.current = window.setTimeout(() => {
       localStorage.setItem('wenya_user', JSON.stringify(userData))
       router.push('/dashboard?demo=true')
     }, 800)
@@ -112,9 +115,12 @@ export default function DemoPage() {
               const isSelected = selectedRole === role.level
               
               return (
-                <div
+                <button type="button"
+                  aria-label={role.name + '，' + role.title + '，' + role.description}
+                  aria-pressed={isSelected}
+                  aria-disabled={selectedRole !== null}
                   key={role.level}
-                  className={`relative p-6 bg-cosmos-800/50 rounded-xl border-2 transition-all duration-500 cursor-pointer group
+                  className={`relative focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-white p-6 bg-cosmos-800/50 rounded-xl border-2 transition-all duration-500 cursor-pointer group
                     ${isSelected ? `${role.borderColor} scale-105` : 'border-cosmos-600/30 hover:border-opacity-60'}
                     ${mounted ? 'animate-fade-in-up' : 'opacity-0'}
                   `}
@@ -123,52 +129,55 @@ export default function DemoPage() {
                 >
                   {/* 选中时的光效 */}
                   {isSelected && (
-                    <div className="absolute inset-0 rounded-xl overflow-hidden">
-                      <div className="absolute inset-0 bg-gradient-to-r from-transparent via-white/10 to-transparent animate-shimmer" />
-                    </div>
+                    <span className="absolute inset-0 rounded-xl overflow-hidden">
+                      <span className="absolute inset-0 bg-gradient-to-r from-transparent via-white/10 to-transparent animate-shimmer" />
+                    </span>
                   )}
                   
-                  <div className="text-center relative z-10">
+                  <span className="block text-center relative z-10">
                     {/* 头像 */}
-                    <div className={`w-20 h-20 bg-gradient-to-br ${role.gradient} rounded-full flex items-center justify-center mx-auto mb-4 group-hover:scale-110 transition-all duration-300 shadow-lg`}>
+                    <span className={`w-20 h-20 bg-gradient-to-br ${role.gradient} rounded-full flex items-center justify-center mx-auto mb-4 group-hover:scale-110 transition-all duration-300 shadow-lg`}>
                       <span className="text-3xl">{role.emoji}</span>
-                    </div>
+                    </span>
                     
                     {/* 名称和等级 */}
-                    <h3 className="text-xl font-bold text-white mb-2 group-hover:scale-105 transition-transform">
+                    <span className="block text-xl font-bold text-white mb-2 group-hover:scale-105 transition-transform">
                       {role.name}
-                    </h3>
-                    <p className={`${role.textColor} font-medium mb-3 flex items-center justify-center gap-1`}>
+                    </span>
+                    <span className={`${role.textColor} font-medium mb-3 flex items-center justify-center gap-1`}>
                       <Star className="w-4 h-4" />
                       {role.title}
-                    </p>
+                    </span>
                     
                     {/* 描述 */}
-                    <p className="text-sm text-cosmos-300 mb-4 leading-relaxed">
+                    <span className="block text-sm text-cosmos-300 mb-4 leading-relaxed">
                       {role.description}
-                    </p>
+                    </span>
                     
                     {/* 特色标签 */}
-                    <div className="flex items-center justify-center gap-2 text-xs text-cosmos-400 mb-4">
+                    <span className="flex items-center justify-center gap-2 text-xs text-cosmos-400 mb-4">
                       <IconComponent className="w-3 h-3" />
                       {role.features}
-                    </div>
+                    </span>
                     
                     {/* 进入按钮 */}
-                    <div className={`flex items-center justify-center gap-2 ${role.textColor} opacity-0 group-hover:opacity-100 transition-opacity`}>
-                      <span className="text-sm font-medium">点击进入</span>
+                    <span className={`flex items-center justify-center gap-2 ${role.textColor} opacity-0 group-focus-visible:opacity-100 group-hover:opacity-100 transition-opacity`}>
+                      <span className="text-sm font-medium">{isSelected ? '正在进入…' : '点击进入'}</span>
                       <ArrowRight className="w-4 h-4 animate-bounce-soft" />
-                    </div>
-                  </div>
+                    </span>
+                  </span>
                   
                   {/* 装饰星星 */}
-                  <div className="absolute top-2 right-2 opacity-0 group-hover:opacity-100 transition-opacity">
+                  <span className="absolute top-2 right-2 opacity-0 group-focus-visible:opacity-100 group-hover:opacity-100 transition-opacity">
                     <Star className="w-4 h-4 text-star-400 animate-star-shine" />
-                  </div>
-                </div>
+                  </span>
+                </button>
               )
             })}
           </div>
+          <p role="status" className="text-center text-cosmos-300">
+            {selectedRole ? '正在进入' + roles.find(role => role.level === selectedRole)?.title + '演示…' : '选择任一角色进入本地演示，后退可重新选择。'}
+          </p>
         </Card>
 
         {/* 功能特色 */}
